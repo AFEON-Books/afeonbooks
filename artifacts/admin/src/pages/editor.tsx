@@ -183,6 +183,19 @@ const contentSchema = z.object({
   blogDate: z.string().min(1),
   blogHeroImageUrl: z.string(),
   blogBody: z.string().min(1),
+  charactersTitle: z.string().min(1),
+  charactersSubtitle: z.string().min(1),
+  characters: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        name: z.string().min(1),
+        role: z.string(),
+        bio: z.string(),
+        imageUrl: z.string(),
+      }),
+    )
+    .default([]),
 });
 
 const productSchema = z.object({
@@ -665,6 +678,9 @@ export default function Editor() {
       blogDate: "",
       blogHeroImageUrl: "",
       blogBody: "",
+      charactersTitle: "",
+      charactersSubtitle: "",
+      characters: [],
       checkoutFields: [],
     },
   });
@@ -1618,6 +1634,135 @@ export default function Editor() {
                         </FormItem>
                       )}
                     />
+                  </div>
+
+                  <div className="bg-white p-8 border border-black/5 shadow-sm space-y-6">
+                    <div>
+                      <h2 className="text-xl font-bold border-b border-black/10 pb-4">
+                        Characters Page
+                      </h2>
+                      <p className="text-sm text-black/50 mt-3">
+                        Edit the character page title and add profiles for the public Characters page.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <FormField
+                        control={contentForm.control}
+                        name="charactersTitle"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Page Title</FormLabel>
+                            <FormControl>
+                              <Input {...field} className="rounded-none" />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={contentForm.control}
+                        name="charactersSubtitle"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Subtitle</FormLabel>
+                            <FormControl>
+                              <Input {...field} className="rounded-none" />
+                            </FormControl>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <div className="space-y-4">
+                      {contentForm.watch("characters").map((character, index) => (
+                        <div key={character.id} className="grid gap-4 border border-black/10 p-4 md:grid-cols-2">
+                          <FormItem>
+                            <FormLabel>Name</FormLabel>
+                            <Input
+                              value={character.name}
+                              onChange={(event) => {
+                                const characters = [...contentForm.getValues("characters")];
+                                characters[index] = { ...characters[index], name: event.target.value };
+                                contentForm.setValue("characters", characters, { shouldDirty: true });
+                              }}
+                              className="rounded-none"
+                            />
+                          </FormItem>
+                          <FormItem>
+                            <FormLabel>Role</FormLabel>
+                            <Input
+                              value={character.role}
+                              onChange={(event) => {
+                                const characters = [...contentForm.getValues("characters")];
+                                characters[index] = { ...characters[index], role: event.target.value };
+                                contentForm.setValue("characters", characters, { shouldDirty: true });
+                              }}
+                              className="rounded-none"
+                            />
+                          </FormItem>
+                          <FormItem className="md:col-span-2">
+                            <FormLabel>Bio</FormLabel>
+                            <Textarea
+                              value={character.bio}
+                              onChange={(event) => {
+                                const characters = [...contentForm.getValues("characters")];
+                                characters[index] = { ...characters[index], bio: event.target.value };
+                                contentForm.setValue("characters", characters, { shouldDirty: true });
+                              }}
+                              className="min-h-[100px] rounded-none"
+                            />
+                          </FormItem>
+                          <FormItem className="md:col-span-2">
+                            <FormLabel>Image URL</FormLabel>
+                            <Input
+                              value={character.imageUrl}
+                              onChange={(event) => {
+                                const characters = [...contentForm.getValues("characters")];
+                                characters[index] = { ...characters[index], imageUrl: event.target.value };
+                                contentForm.setValue("characters", characters, { shouldDirty: true });
+                              }}
+                              className="rounded-none"
+                              placeholder="https://..."
+                            />
+                          </FormItem>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="w-fit rounded-none"
+                            onClick={() => {
+                              contentForm.setValue(
+                                "characters",
+                                contentForm.getValues("characters").filter((_, itemIndex) => itemIndex !== index),
+                                { shouldDirty: true },
+                              );
+                            }}
+                          >
+                            Remove character
+                          </Button>
+                        </div>
+                      ))}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="rounded-none"
+                        onClick={() =>
+                          contentForm.setValue(
+                            "characters",
+                            [
+                              ...contentForm.getValues("characters"),
+                              {
+                                id: `character-${crypto.randomUUID()}`,
+                                name: "New Character",
+                                role: "",
+                                bio: "",
+                                imageUrl: "",
+                              },
+                            ],
+                            { shouldDirty: true },
+                          )
+                        }
+                      >
+                        Add character
+                      </Button>
+                    </div>
                   </div>
                   <FormField
                     control={contentForm.control}

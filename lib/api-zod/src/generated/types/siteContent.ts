@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { SiteContentCharactersItem } from "./siteContentCharactersItem";
 import type { SiteContentCheckoutFieldsItem } from "./siteContentCheckoutFieldsItem";
 import type { SiteContentFaqsItem } from "./siteContentFaqsItem";
 import type { SiteContentHomeCustomSectionsItem } from "./siteContentHomeCustomSectionsItem";
@@ -58,5 +59,8 @@ export interface SiteContent {
   blogDate: string;
   blogHeroImageUrl: string;
   blogBody: string;
+  charactersTitle: string;
+  charactersSubtitle: string;
+  characters: SiteContentCharactersItem[];
   updatedAt: string;
 }

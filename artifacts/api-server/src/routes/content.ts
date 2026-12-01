@@ -65,6 +65,9 @@ const DEFAULT_CONTENT = {
   blogHeroImageUrl: "",
   blogBody:
     "We are back at the writing table, building the next mystery one clue at a time.\n\nBook 6 is taking shape with bigger questions, stranger discoveries, and a brand-new trail for our detectives to follow. We cannot wait to share more soon.",
+  charactersTitle: "Meet the Characters",
+  charactersSubtitle: "The detectives, friends, and foes behind the adventure.",
+  characters: "[]",
 };
 
 export function serializeContent(row: SiteContentRow) {
@@ -147,6 +150,9 @@ export function serializeContent(row: SiteContentRow) {
     blogDate: row.blogDate,
     blogHeroImageUrl: row.blogHeroImageUrl,
     blogBody: row.blogBody,
+    charactersTitle: row.charactersTitle,
+    charactersSubtitle: row.charactersSubtitle,
+    characters: JSON.parse(row.characters || "[]"),
     updatedAt: row.updatedAt.toISOString(),
   };
 }
@@ -209,6 +215,7 @@ router.put("/content", requireUser, requireRole("admin"), async (req, res) => {
     faqs,
     homeSectionOrder,
     homeCustomSections,
+    characters,
     ...rest
   } = body;
   const updated = await db
@@ -221,6 +228,7 @@ router.put("/content", requireUser, requireRole("admin"), async (req, res) => {
       ...(faqs !== undefined ? { faqs: JSON.stringify(faqs) } : {}),
       homeSectionOrder: JSON.stringify(homeSectionOrder),
       homeCustomSections: JSON.stringify(homeCustomSections),
+      characters: JSON.stringify(characters ?? []),
       shippingAddresses: JSON.stringify(
         (body.shippingAddresses ?? []).map((address) => ({
           ...address,

@@ -1,13 +1,12 @@
 import { type IncomingMessage, type Server } from "node:http";
 import type { Duplex } from "node:stream";
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, gt, inArray, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, or, sql } from "drizzle-orm";
 import { Router, type IRouter } from "express";
 import { chatMessagesTable, chatPresenceTable, chatRoomMembersTable, chatRoomMessagesTable, chatRoomsTable, db, usersTable } from "@workspace/db";
 import { WebSocket, WebSocketServer, type RawData } from "ws";
 import { loadStaffUserFromSessionToken, requireStaffAccess, requireUser } from "../lib/auth";
 import { isAllowedOrigin } from "../lib/origin";
-import { dispatchAlertsWebhook } from "../lib/chat-webhook";
 import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
@@ -170,7 +169,7 @@ router.get("/chat/rooms/:id/messages", requireUser, requireStaffAccess("staff", 
   const messages = await db.select({
     id: chatRoomMessagesTable.id,
     senderUserId: chatRoomMessagesTable.senderUserId,
-    senderName: usersTable.name,
+    senderName: sql<string>`CASE WHEN ${chatRoomMessagesTable.message} LIKE 'Cloudflare alert:%' THEN 'Cloudflare' ELSE ${usersTable.name} END`,
     message: chatRoomMessagesTable.message,
     createdAt: chatRoomMessagesTable.createdAt,
   })
@@ -203,7 +202,6 @@ router.post("/chat/rooms/:id/messages", requireUser, requireStaffAccess("staff",
     });
   const responseMessage = { ...savedMessage, senderName: request.user!.name };
   await broadcastRoomMessage(roomId, responseMessage);
-  void dispatchAlertsWebhook(responseMessage);
   response.status(201).json(responseMessage);
 });
 
@@ -294,7 +292,7 @@ function sendJson(socket: WebSocket, value: unknown): void {
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(value));
 }
 
-async function broadcastRoomMessage(roomId: number, message: RoomMessagePayload): Promise<void> {
+export async function broadcastRoomMessage(roomId: number, message: RoomMessagePayload): Promise<void> {
   const [room] = await db.select({ type: chatRoomsTable.type })
     .from(chatRoomsTable)
     .where(eq(chatRoomsTable.id, roomId))
@@ -431,7 +429,6 @@ async function recordCallEvent(call: ActiveCall, senderUserId: number, text: str
       createdAt: chatRoomMessagesTable.createdAt,
     });
   await broadcastRoomMessage(call.roomId, { ...savedMessage, senderName: sender?.name ?? "Call" });
-  void dispatchAlertsWebhook({ ...savedMessage, senderName: sender?.name ?? "Call" });
 }
 
 async function removeFromCall(socket: WebSocket, connection: ChatConnection): Promise<void> {

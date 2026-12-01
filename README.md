@@ -103,6 +103,18 @@ https://api-usw-2.afeonbooks.com
 
 The production Cloudflare Worker forwards `/api/*` requests to that origin and retries against the failover API at `https://use-2.afeonbooks.com` when the primary request encounters a network error or a 5xx response. Client errors are returned without retrying.
 
+## Cloudflare Alerts to `#alerts`
+
+Cloudflare's Generic Webhook is an inbound notification destination. Configure it to call the existing API; do not use `webhook.afeonbooks.com`.
+
+1. Generate a random secret locally with `openssl rand -hex 32`.
+2. Add it as `CLOUDFLARE_ALERT_WEBHOOK_SECRET` in the API service's Render environment, then restart/redeploy the API. Keep the secret private.
+3. In Cloudflare, go to **Alerts > Destinations > Webhooks > Create**. Use `https://api-usw-2.afeonbooks.com/api/alerts/cloudflare` as the URL and enter the exact same secret. Select **Save and Test**.
+4. Leave mTLS disabled. The endpoint authenticates Cloudflare using its `cf-webhook-auth` header and the shared secret.
+5. In **Alerts > Platform Notifications**, create or edit the Cloudflare notifications you want, and select this webhook destination.
+
+The test notification creates the `#alerts` channel if it does not exist and posts the test message there. Apply [`lib/db/migrations/0015_drop_outbound_chat_webhook.sql`](./lib/db/migrations/0015_drop_outbound_chat_webhook.sql) to remove unused credentials saved by the earlier outbound-webhook draft.
+
 ## Private Mail System
 
 The mailbox app is available at `https://usw-2.afeonbooks.com/zoho-mail` inside the staff admin hub. Access requires the staff GitHub sign-in and an AFEON admin account. Each administrator signs in to Zoho separately; credentials are encrypted in PostgreSQL and bound to that person's session. Reauthenticating preserves the session token and its mailbox credential. Locking or signing out deletes that session's stored credential.

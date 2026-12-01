@@ -37,6 +37,9 @@ export function SiteHeader({ simple = false }: SiteHeaderProps) {
               <Link href="/blog" className="text-[15px] font-medium tracking-wide hover:opacity-70 transition-opacity">
                 Blog
               </Link>
+              <Link href="/characters" className="text-[15px] font-medium tracking-wide hover:opacity-70 transition-opacity">
+                Characters
+              </Link>
               <Link href="/faq" className="text-[15px] font-medium tracking-wide hover:opacity-70 transition-opacity">
                 FAQ
               </Link>
@@ -85,6 +88,7 @@ export function SiteHeader({ simple = false }: SiteHeaderProps) {
                 <Link href="/" className="block py-3 text-base font-medium" onClick={() => setMobileMenuOpen(false)}>Home</Link>
                 <Link href="/shop" className="block py-3 text-base font-medium" onClick={() => setMobileMenuOpen(false)}>Shop</Link>
                 <Link href="/blog" className="block py-3 text-base font-medium" onClick={() => setMobileMenuOpen(false)}>Blog</Link>
+                <Link href="/characters" className="block py-3 text-base font-medium" onClick={() => setMobileMenuOpen(false)}>Characters</Link>
                 <Link href="/faq" className="block py-3 text-base font-medium" onClick={() => setMobileMenuOpen(false)}>FAQ</Link>
                 <a href={createAuthEntryUrl(Boolean(user))} className="block py-3 text-base font-medium" onClick={() => setMobileMenuOpen(false)}>
                   {user ? "Account" : "Sign in"}

@@ -1,4 +1,5 @@
-import { pgTable, serial, text, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, boolean, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { usersTable } from "./auth";
 
 export const productsTable = pgTable("products", {
   id: serial("id").primaryKey(),
@@ -16,3 +17,18 @@ export const productsTable = pgTable("products", {
 });
 
 export type ProductRow = typeof productsTable.$inferSelect;
+
+export const productReviewsTable = pgTable("product_reviews", {
+  id: serial("id").primaryKey(),
+  productId: integer("product_id").notNull().references(() => productsTable.id, { onDelete: "cascade" }),
+  userId: integer("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  rating: integer("rating").notNull(),
+  title: text("title").notNull().default(""),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("product_reviews_product_user_unique").on(table.productId, table.userId),
+]);
+
+export type ProductReviewRow = typeof productReviewsTable.$inferSelect;

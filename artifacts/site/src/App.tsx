@@ -16,6 +16,7 @@ import Account from "@/pages/account";
 import BlogProgress from "@/pages/blog-progress";
 import RedeemPages from "@/pages/redeem-pages";
 import Faq from "@/pages/faq";
+import Characters from "@/pages/characters";
 const queryClient = new QueryClient();
 
 import { StatusBanner } from "@/components/status-banner";
@@ -50,6 +51,7 @@ function Router() {
       <Route path="/account" component={Account} />
       <Route path="/blog" component={BlogProgress} />
       <Route path="/faq" component={Faq} />
+      <Route path="/characters" component={Characters} />
       <Route path="/redeem-pages" component={RedeemPages} />
       <Route component={NotFound} />
     </Switch>

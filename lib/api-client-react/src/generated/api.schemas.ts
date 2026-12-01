@@ -64,6 +64,16 @@ export type SiteContentShippingAddressesItem = {
   shippingFeeCents: number;
 };
 
+export type SiteContentCharactersItem = {
+  /** @minLength 1 */
+  id: string;
+  /** @minLength 1 */
+  name: string;
+  role: string;
+  bio: string;
+  imageUrl: string;
+};
+
 export interface SiteContent {
   id: number;
   school: SiteContentSchool;
@@ -111,6 +121,9 @@ export interface SiteContent {
   blogDate: string;
   blogHeroImageUrl: string;
   blogBody: string;
+  charactersTitle: string;
+  charactersSubtitle: string;
+  characters: SiteContentCharactersItem[];
   updatedAt: string;
 }
 
@@ -161,6 +174,16 @@ export type UpdateSiteContentShippingAddressesItem = {
   shippingFeeCents?: number;
 };
 
+export type UpdateSiteContentCharactersItem = {
+  /** @minLength 1 */
+  id: string;
+  /** @minLength 1 */
+  name: string;
+  role: string;
+  bio: string;
+  imageUrl: string;
+};
+
 export interface UpdateSiteContent {
   checkoutFields?: UpdateSiteContentCheckoutFieldsItem[];
   brandName: string;
@@ -206,6 +229,9 @@ export interface UpdateSiteContent {
   blogDate: string;
   blogHeroImageUrl: string;
   blogBody: string;
+  charactersTitle: string;
+  charactersSubtitle: string;
+  characters: UpdateSiteContentCharactersItem[];
 }
 
 export type ProductSchool = (typeof ProductSchool)[keyof typeof ProductSchool];
@@ -252,6 +278,47 @@ export interface CreateProduct {
 export interface ReorderProductIds {
   /** @minItems 1 */
   productIds: number[];
+}
+
+export interface ProductReview {
+  id: number;
+  /**
+   * @minimum 1
+   * @maximum 5
+   */
+  rating: number;
+  title: string;
+  body: string;
+  authorName: string;
+  createdAt: string;
+  updatedAt: string;
+  isMine: boolean;
+}
+
+export interface ProductReviews {
+  /**
+   * @minimum 0
+   * @maximum 5
+   */
+  averageRating: number;
+  /** @minimum 0 */
+  reviewCount: number;
+  reviews: ProductReview[];
+}
+
+export interface CreateProductReview {
+  /**
+   * @minimum 1
+   * @maximum 5
+   */
+  rating: number;
+  /** @maxLength 100 */
+  title?: string;
+  /**
+   * @minLength 1
+   * @maxLength 2000
+   */
+  body: string;
 }
 
 export interface OrderItem {

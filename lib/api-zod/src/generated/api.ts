@@ -113,6 +113,17 @@ export const GetContentResponse = zod.object({
   blogDate: zod.string(),
   blogHeroImageUrl: zod.string(),
   blogBody: zod.string(),
+  charactersTitle: zod.string(),
+  charactersSubtitle: zod.string(),
+  characters: zod.array(
+    zod.object({
+      id: zod.string().min(1),
+      name: zod.string().min(1),
+      role: zod.string(),
+      bio: zod.string(),
+      imageUrl: zod.string(),
+    }),
+  ),
   updatedAt: zod.string(),
 });
 
@@ -220,6 +231,17 @@ export const UpdateContentBody = zod.object({
   blogDate: zod.string(),
   blogHeroImageUrl: zod.string(),
   blogBody: zod.string(),
+  charactersTitle: zod.string(),
+  charactersSubtitle: zod.string(),
+  characters: zod.array(
+    zod.object({
+      id: zod.string().min(1),
+      name: zod.string().min(1),
+      role: zod.string(),
+      bio: zod.string(),
+      imageUrl: zod.string(),
+    }),
+  ),
 });
 
 export const updateContentResponseHomeCustomSectionsItemIdMax = 80;
@@ -322,6 +344,17 @@ export const UpdateContentResponse = zod.object({
   blogDate: zod.string(),
   blogHeroImageUrl: zod.string(),
   blogBody: zod.string(),
+  charactersTitle: zod.string(),
+  charactersSubtitle: zod.string(),
+  characters: zod.array(
+    zod.object({
+      id: zod.string().min(1),
+      name: zod.string().min(1),
+      role: zod.string(),
+      bio: zod.string(),
+      imageUrl: zod.string(),
+    }),
+  ),
   updatedAt: zod.string(),
 });
 
@@ -441,6 +474,86 @@ export const UpdateProductResponse = zod.object({
 
 export const DeleteProductParams = zod.object({
   id: zod.coerce.number(),
+});
+
+export const ListProductReviewsParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const listProductReviewsResponseAverageRatingMin = 0;
+export const listProductReviewsResponseAverageRatingMax = 5;
+
+export const listProductReviewsResponseReviewCountMin = 0;
+
+export const listProductReviewsResponseReviewsItemRatingMax = 5;
+
+export const ListProductReviewsResponse = zod.object({
+  averageRating: zod
+    .number()
+    .min(listProductReviewsResponseAverageRatingMin)
+    .max(listProductReviewsResponseAverageRatingMax),
+  reviewCount: zod.number().min(listProductReviewsResponseReviewCountMin),
+  reviews: zod.array(
+    zod.object({
+      id: zod.number(),
+      rating: zod
+        .number()
+        .min(1)
+        .max(listProductReviewsResponseReviewsItemRatingMax),
+      title: zod.string(),
+      body: zod.string(),
+      authorName: zod.string(),
+      createdAt: zod.string(),
+      updatedAt: zod.string(),
+      isMine: zod.boolean(),
+    }),
+  ),
+});
+
+export const CreateProductReviewParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const createProductReviewBodyRatingMax = 5;
+
+export const createProductReviewBodyTitleMax = 100;
+
+export const createProductReviewBodyBodyMax = 2000;
+
+export const CreateProductReviewBody = zod.object({
+  rating: zod.number().min(1).max(createProductReviewBodyRatingMax),
+  title: zod.string().max(createProductReviewBodyTitleMax).optional(),
+  body: zod.string().min(1).max(createProductReviewBodyBodyMax),
+});
+
+export const createProductReviewResponseAverageRatingMin = 0;
+export const createProductReviewResponseAverageRatingMax = 5;
+
+export const createProductReviewResponseReviewCountMin = 0;
+
+export const createProductReviewResponseReviewsItemRatingMax = 5;
+
+export const CreateProductReviewResponse = zod.object({
+  averageRating: zod
+    .number()
+    .min(createProductReviewResponseAverageRatingMin)
+    .max(createProductReviewResponseAverageRatingMax),
+  reviewCount: zod.number().min(createProductReviewResponseReviewCountMin),
+  reviews: zod.array(
+    zod.object({
+      id: zod.number(),
+      rating: zod
+        .number()
+        .min(1)
+        .max(createProductReviewResponseReviewsItemRatingMax),
+      title: zod.string(),
+      body: zod.string(),
+      authorName: zod.string(),
+      createdAt: zod.string(),
+      updatedAt: zod.string(),
+      isMine: zod.boolean(),
+    }),
+  ),
 });
 
 export const ListOrdersQueryParams = zod.object({

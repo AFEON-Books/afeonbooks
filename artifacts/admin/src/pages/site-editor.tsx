@@ -39,7 +39,9 @@ type TextField =
   | "aboutHeading"
   | "aboutBody"
   | "authorsLine"
-  | "illustratorLine";
+  | "illustratorLine"
+  | "charactersTitle"
+  | "charactersSubtitle";
 
 const DEFAULT_SECTION_ORDER: HomeSection[] = ["hero", "shop", "about", "faq"];
 
@@ -218,6 +220,56 @@ export default function SiteEditor() {
     );
   };
 
+  const setCharacter = (
+    id: string,
+    key: "name" | "role" | "bio" | "imageUrl",
+    value: string,
+  ) => {
+    setDraft((current) =>
+      current
+        ? {
+            ...current,
+            characters: current.characters.map((character) =>
+              character.id === id ? { ...character, [key]: value } : character,
+            ),
+          }
+        : current,
+    );
+  };
+
+  const addCharacter = () => {
+    setDraft((current) =>
+      current
+        ? {
+            ...current,
+            characters: [
+              ...current.characters,
+              {
+                id: `character-${crypto.randomUUID()}`,
+                name: "New Character",
+                role: "",
+                bio: "",
+                imageUrl: "",
+              },
+            ],
+          }
+        : current,
+    );
+  };
+
+  const removeCharacter = (id: string) => {
+    setDraft((current) =>
+      current
+        ? {
+            ...current,
+            characters: current.characters.filter(
+              (character) => character.id !== id,
+            ),
+          }
+        : current,
+    );
+  };
+
   if (isError) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#f3f4f6] text-sm text-red-700">
@@ -328,6 +380,38 @@ export default function SiteEditor() {
         </CanvasSection>
       );
     }
+    if (section === "characters") {
+      return (
+        <CanvasSection key={section} selected={selected} onClick={select}>
+          <section className="bg-[#faf7f2] px-8 py-14 text-center">
+            <p className="text-xs font-bold uppercase tracking-[.2em] text-black/45">
+              Characters page
+            </p>
+            <h2 className="mt-4 text-4xl font-bold">{draft.charactersTitle}</h2>
+            <p className="mx-auto mt-4 max-w-xl text-sm text-black/60">
+              {draft.charactersSubtitle}
+            </p>
+            <div className="mx-auto mt-8 grid max-w-3xl grid-cols-3 gap-4">
+              {draft.characters.slice(0, 3).map((character) =>
+                character.imageUrl ? (
+                  <img
+                    key={character.id}
+                    src={character.imageUrl}
+                    alt={character.name}
+                    className="aspect-[4/5] w-full object-cover"
+                  />
+                ) : (
+                  <div
+                    key={character.id}
+                    className="aspect-[4/5] bg-[#eee8de]"
+                  />
+                ),
+              )}
+            </div>
+          </section>
+        </CanvasSection>
+      );
+    }
 
     const customSection = draft.homeCustomSections.find(
       (item) => item.id === section,
@@ -433,6 +517,13 @@ export default function SiteEditor() {
           >
             <Plus size={15} /> Add custom code
           </Button>
+          <button
+            type="button"
+            onClick={() => setSelectedSection("characters")}
+            className={`mb-4 flex w-full items-center rounded-lg border px-3 py-2 text-left text-sm font-medium ${selectedSection === "characters" ? "border-blue-500 bg-blue-50" : "border-slate-200 bg-white"}`}
+          >
+            Characters page
+          </button>
           <div className="space-y-2">
             {draft.homeSectionOrder.map((section, index) => {
               const customSection = draft.homeCustomSections.find(
@@ -586,6 +677,63 @@ export default function SiteEditor() {
                     </p>
                   </div>
                 ))}
+              </div>
+            )}
+            {selectedSection === "characters" && (
+              <div className="space-y-4">
+                {textField("Page title", "charactersTitle")}
+                {textField("Subtitle", "charactersSubtitle")}
+                {draft.characters.map((character) => (
+                  <div
+                    key={character.id}
+                    className="space-y-3 rounded-lg border border-slate-200 p-3"
+                  >
+                    <label className="block space-y-1.5">
+                      <span className="text-xs font-semibold text-slate-600">Name</span>
+                      <Input
+                        value={character.name}
+                        onChange={(event) => setCharacter(character.id, "name", event.target.value)}
+                        className="bg-white"
+                      />
+                    </label>
+                    <label className="block space-y-1.5">
+                      <span className="text-xs font-semibold text-slate-600">Role</span>
+                      <Input
+                        value={character.role}
+                        onChange={(event) => setCharacter(character.id, "role", event.target.value)}
+                        className="bg-white"
+                      />
+                    </label>
+                    <label className="block space-y-1.5">
+                      <span className="text-xs font-semibold text-slate-600">Bio</span>
+                      <Textarea
+                        value={character.bio}
+                        onChange={(event) => setCharacter(character.id, "bio", event.target.value)}
+                        rows={3}
+                        className="bg-white"
+                      />
+                    </label>
+                    <label className="block space-y-1.5">
+                      <span className="text-xs font-semibold text-slate-600">Image URL</span>
+                      <Input
+                        value={character.imageUrl}
+                        onChange={(event) => setCharacter(character.id, "imageUrl", event.target.value)}
+                        className="bg-white"
+                      />
+                    </label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => removeCharacter(character.id)}
+                      className="w-full text-red-600"
+                    >
+                      Remove character
+                    </Button>
+                  </div>
+                ))}
+                <Button type="button" variant="outline" onClick={addCharacter} className="w-full">
+                  <Plus size={15} /> Add character
+                </Button>
               </div>
             )}
             {draft.homeCustomSections.some(

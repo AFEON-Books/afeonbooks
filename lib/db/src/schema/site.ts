@@ -78,6 +78,11 @@ export const siteContentTable = pgTable("site_content", {
     .default(
       "We are back at the writing table, building the next mystery one clue at a time.\n\nThe next book is taking shape with bigger questions, stranger discoveries, and a brand-new trail for our detectives to follow. We cannot wait to share more soon.",
     ),
+  charactersTitle: text("characters_title").notNull().default("Meet the Characters"),
+  charactersSubtitle: text("characters_subtitle")
+    .notNull()
+    .default("The detectives, friends, and foes behind the adventure."),
+  characters: text("characters").notNull().default("[]"),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

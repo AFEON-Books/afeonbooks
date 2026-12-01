@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, productsTable, type ProductRow } from "@workspace/db";
+import { db, productReviewsTable, productsTable, usersTable, type ProductRow } from "@workspace/db";
 import {
   CreateProductBody,
   ReorderProductsBody,
@@ -9,7 +9,8 @@ import {
   ListProductsResponse,
 } from "@workspace/api-zod";
 import { asc, desc, eq, max } from "drizzle-orm";
-import { requireRole, requireUser } from "../lib/auth";
+import { loadUser, requireRole, requireUser } from "../lib/auth";
+import { z } from "zod";
 
 const router: IRouter = Router();
 
@@ -73,6 +74,80 @@ router.get("/products/:id", async (req, res): Promise<void> => {
   const rows = await db.select().from(productsTable).where(eq(productsTable.id, id)).limit(1);
   if (!rows[0]) { res.status(404).json({ error: "not found" }); return; }
   res.json(GetProductResponse.parse(serialize(rows[0])));
+});
+
+async function getProductReviews(productId: number, currentUserId?: number) {
+  const rows = await db
+    .select({
+      id: productReviewsTable.id,
+      rating: productReviewsTable.rating,
+      title: productReviewsTable.title,
+      body: productReviewsTable.body,
+      authorName: usersTable.name,
+      authorId: productReviewsTable.userId,
+      createdAt: productReviewsTable.createdAt,
+      updatedAt: productReviewsTable.updatedAt,
+    })
+    .from(productReviewsTable)
+    .innerJoin(usersTable, eq(usersTable.id, productReviewsTable.userId))
+    .where(eq(productReviewsTable.productId, productId))
+    .orderBy(desc(productReviewsTable.createdAt));
+
+  return {
+    averageRating: rows.length
+      ? rows.reduce((sum, review) => sum + review.rating, 0) / rows.length
+      : 0,
+    reviewCount: rows.length,
+    reviews: rows.map((review) => ({
+      id: review.id,
+      rating: review.rating,
+      title: review.title,
+      body: review.body,
+      authorName: review.authorName,
+      createdAt: review.createdAt.toISOString(),
+      updatedAt: review.updatedAt.toISOString(),
+      isMine: currentUserId === review.authorId,
+    })),
+  };
+}
+
+router.get("/products/:id/reviews", async (req, res): Promise<void> => {
+  const { id } = GetProductParams.parse(req.params);
+  const [product] = await db.select({ id: productsTable.id }).from(productsTable).where(eq(productsTable.id, id)).limit(1);
+  if (!product) { res.status(404).json({ error: "not found" }); return; }
+  const user = await loadUser(req);
+  res.json(await getProductReviews(id, user?.id));
+});
+
+const CreateProductReviewBody = z.object({
+  rating: z.number().int().min(1).max(5),
+  title: z.string().max(100).optional().default(""),
+  body: z.string().trim().min(1).max(2000),
+});
+
+router.post("/products/:id/reviews", requireUser, async (req, res): Promise<void> => {
+  const { id } = GetProductParams.parse(req.params);
+  const [product] = await db.select({ id: productsTable.id }).from(productsTable).where(eq(productsTable.id, id)).limit(1);
+  if (!product) { res.status(404).json({ error: "not found" }); return; }
+
+  const body = CreateProductReviewBody.parse(req.body);
+  await db.insert(productReviewsTable).values({
+    productId: id,
+    userId: req.user!.id,
+    rating: body.rating,
+    title: body.title,
+    body: body.body,
+  }).onConflictDoUpdate({
+    target: [productReviewsTable.productId, productReviewsTable.userId],
+    set: {
+      rating: body.rating,
+      title: body.title,
+      body: body.body,
+      updatedAt: new Date(),
+    },
+  });
+
+  res.json(await getProductReviews(id, req.user!.id));
 });
 
 router.post("/products", requireUser, requireRole("staff", "admin"), async (req, res) => {
