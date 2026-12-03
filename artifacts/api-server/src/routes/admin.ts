@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { Router, type IRouter, type RequestHandler } from "express";
 import { db, siteContentTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { getOrCreateContent } from "./content";
 import { requireGithubOrganizationMember, requireUser } from "../lib/auth";
 
@@ -32,11 +32,17 @@ const requireMaintenanceKey: RequestHandler = (req, res, next) => {
 };
 
 async function setMaintenanceMode(enabled: boolean): Promise<void> {
-  const content = await getOrCreateContent();
+  const [existingContent] = await db
+    .select({ id: siteContentTable.id })
+    .from(siteContentTable)
+    .where(eq(siteContentTable.school, "alvarado"))
+    .orderBy(asc(siteContentTable.id))
+    .limit(1);
+  const contentId = existingContent?.id ?? (await getOrCreateContent()).id;
   await db
     .update(siteContentTable)
     .set({ maintenanceMode: enabled ? "true" : "false" })
-    .where(eq(siteContentTable.id, content.id));
+    .where(eq(siteContentTable.id, contentId));
 }
 
 router.get("/maintenance/status", async (_req, res): Promise<void> => {
