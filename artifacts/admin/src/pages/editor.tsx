@@ -1674,55 +1674,61 @@ export default function Editor() {
                     <div className="space-y-4">
                       {contentForm.watch("characters").map((character, index) => (
                         <div key={character.id} className="grid gap-4 border border-black/10 p-4 md:grid-cols-2">
-                          <FormItem>
-                            <FormLabel>Name</FormLabel>
-                            <Input
-                              value={character.name}
-                              onChange={(event) => {
-                                const characters = [...contentForm.getValues("characters")];
-                                characters[index] = { ...characters[index], name: event.target.value };
-                                contentForm.setValue("characters", characters, { shouldDirty: true });
-                              }}
-                              className="rounded-none"
-                            />
-                          </FormItem>
-                          <FormItem>
-                            <FormLabel>Role</FormLabel>
-                            <Input
-                              value={character.role}
-                              onChange={(event) => {
-                                const characters = [...contentForm.getValues("characters")];
-                                characters[index] = { ...characters[index], role: event.target.value };
-                                contentForm.setValue("characters", characters, { shouldDirty: true });
-                              }}
-                              className="rounded-none"
-                            />
-                          </FormItem>
-                          <FormItem className="md:col-span-2">
-                            <FormLabel>Bio</FormLabel>
-                            <Textarea
-                              value={character.bio}
-                              onChange={(event) => {
-                                const characters = [...contentForm.getValues("characters")];
-                                characters[index] = { ...characters[index], bio: event.target.value };
-                                contentForm.setValue("characters", characters, { shouldDirty: true });
-                              }}
-                              className="min-h-[100px] rounded-none"
-                            />
-                          </FormItem>
-                          <FormItem className="md:col-span-2">
-                            <FormLabel>Image URL</FormLabel>
-                            <Input
-                              value={character.imageUrl}
-                              onChange={(event) => {
-                                const characters = [...contentForm.getValues("characters")];
-                                characters[index] = { ...characters[index], imageUrl: event.target.value };
-                                contentForm.setValue("characters", characters, { shouldDirty: true });
-                              }}
-                              className="rounded-none"
-                              placeholder="https://..."
-                            />
-                          </FormItem>
+                          <FormField
+                            control={contentForm.control}
+                            name={`characters.${index}.name`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Name</FormLabel>
+                                <FormControl>
+                                  <Input {...field} className="rounded-none" />
+                                </FormControl>
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={contentForm.control}
+                            name={`characters.${index}.role`}
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>Role</FormLabel>
+                                <FormControl>
+                                  <Input {...field} className="rounded-none" />
+                                </FormControl>
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={contentForm.control}
+                            name={`characters.${index}.bio`}
+                            render={({ field }) => (
+                              <FormItem className="md:col-span-2">
+                                <FormLabel>Bio</FormLabel>
+                                <FormControl>
+                                  <Textarea
+                                    {...field}
+                                    className="min-h-[100px] rounded-none"
+                                  />
+                                </FormControl>
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={contentForm.control}
+                            name={`characters.${index}.imageUrl`}
+                            render={({ field }) => (
+                              <FormItem className="md:col-span-2">
+                                <FormLabel>Image URL</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    {...field}
+                                    className="rounded-none"
+                                    placeholder="https://..."
+                                  />
+                                </FormControl>
+                              </FormItem>
+                            )}
+                          />
                           <Button
                             type="button"
                             variant="outline"
