@@ -302,12 +302,17 @@ async function ensureCalendarEventsTable() {
       starts_at timestamptz NOT NULL,
       ends_at timestamptz NOT NULL,
       created_by integer REFERENCES users(id) ON DELETE SET NULL,
+      meeting_room_id integer REFERENCES chat_rooms(id) ON DELETE SET NULL,
       created_at timestamptz NOT NULL DEFAULT now(),
       updated_at timestamptz NOT NULL DEFAULT now(),
       CHECK (ends_at > starts_at)
     );
+    ALTER TABLE calendar_events
+      ADD COLUMN IF NOT EXISTS meeting_room_id integer REFERENCES chat_rooms(id) ON DELETE SET NULL;
     CREATE INDEX IF NOT EXISTS calendar_events_starts_at_idx
       ON calendar_events (starts_at);
+    CREATE UNIQUE INDEX IF NOT EXISTS calendar_events_meeting_room_unique
+      ON calendar_events (meeting_room_id);
   `);
   logger.info("Verified staff calendar events table");
 }

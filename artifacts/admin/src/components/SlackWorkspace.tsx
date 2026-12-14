@@ -146,6 +146,13 @@ function getChatSocketUrl(): string {
   return url.toString();
 }
 
+function readMeetingRoomId(): number | null {
+  const value = new URLSearchParams(window.location.search).get("joinMeeting");
+  if (!value || !/^\d+$/.test(value)) return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
 function sendEvent(socket: WebSocket | null, event: object): boolean {
   if (!socket || socket.readyState !== WebSocket.OPEN) return false;
   socket.send(JSON.stringify(event));
@@ -180,6 +187,7 @@ export default function SlackWorkspace() {
   const [users, setUsers] = useState<ChatUser[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
   const [target, setTarget] = useState<Target | null>(null);
+  const [pendingMeetingRoomId, setPendingMeetingRoomId] = useState(readMeetingRoomId);
   const [directMessages, setDirectMessages] = useState<DirectMessage[]>([]);
   const [roomMessages, setRoomMessages] = useState<RoomMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -221,6 +229,7 @@ export default function SlackWorkspace() {
   const voicemailDiscardRef = useRef(false);
   const voicemailTimerRef = useRef<number | null>(null);
   const roomPollRef = useRef(false);
+  const meetingAutoJoinStartedRef = useRef(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messageInputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -621,6 +630,17 @@ export default function SlackWorkspace() {
   }, [authorized]);
 
   useEffect(() => {
+    if (!connected || pendingMeetingRoomId === null || rooms.length === 0) return;
+    const room = rooms.find((item) => item.id === pendingMeetingRoomId);
+    if (!room) {
+      setPendingMeetingRoomId(null);
+      setError("This scheduled meeting room is no longer available.");
+      return;
+    }
+    setTarget({ kind: "room", room });
+  }, [connected, pendingMeetingRoomId, rooms]);
+
+  useEffect(() => {
     if (!authorized || !connected) return;
     const interval = window.setInterval(() => send({ type: "presence" }), PRESENCE_INTERVAL_MS);
     return () => window.clearInterval(interval);
@@ -791,6 +811,27 @@ export default function SlackWorkspace() {
       setCallError(cause instanceof Error ? cause.message : "Unable to start the call.");
     }
   };
+
+  useEffect(() => {
+    if (
+      !connected ||
+      pendingMeetingRoomId === null ||
+      target?.kind !== "room" ||
+      target.room.id !== pendingMeetingRoomId ||
+      meetingAutoJoinStartedRef.current
+    ) return;
+    if (call || incomingCall) {
+      setPendingMeetingRoomId(null);
+      setError("Leave your current call before joining the scheduled meeting.");
+      return;
+    }
+    meetingAutoJoinStartedRef.current = true;
+    setPendingMeetingRoomId(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("joinMeeting");
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    void startCall("video");
+  }, [call, connected, incomingCall, pendingMeetingRoomId, startCall, target]);
 
   const acceptCall = async () => {
     if (!incomingCall) return;
