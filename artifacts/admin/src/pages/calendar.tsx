@@ -266,7 +266,7 @@ export default function CalendarPage() {
                 <p className="mt-2 text-[10px] text-black/40">{event.creatorName ? `Added by ${event.creatorName}` : "Calendar event"}</p>
                 {event.meetingRoomId !== null && (
                   <a
-                    href={`/hub?joinMeeting=${event.meetingRoomId}`}
+                    href={`/meet?joinMeeting=${event.meetingRoomId}`}
                     className="mt-3 inline-flex items-center gap-2 rounded-md bg-[#236078] px-3 py-2 text-xs font-bold text-white hover:bg-[#1c4f63]"
                   >
                     <Video size={14} /> Join video meeting

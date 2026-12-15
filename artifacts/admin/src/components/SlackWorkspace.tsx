@@ -3,8 +3,10 @@ import {
   Activity,
   BookOpen,
   CalendarDays,
+  Check,
   Cloud,
   Code2,
+  Copy,
   Database,
   Github,
   Hash,
@@ -12,6 +14,8 @@ import {
   LayoutDashboard,
   Mail,
   MessageCircle,
+  Mic,
+  MicOff,
   PenTool,
   Phone,
   Plus,
@@ -21,6 +25,7 @@ import {
   ShoppingCart,
   Users,
   Video,
+  VideoOff,
   X,
 } from "lucide-react";
 
@@ -188,6 +193,8 @@ export default function SlackWorkspace() {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [target, setTarget] = useState<Target | null>(null);
   const [pendingMeetingRoomId, setPendingMeetingRoomId] = useState(readMeetingRoomId);
+  const [meetingCode, setMeetingCode] = useState("");
+  const [creatingMeeting, setCreatingMeeting] = useState(false);
   const [directMessages, setDirectMessages] = useState<DirectMessage[]>([]);
   const [roomMessages, setRoomMessages] = useState<RoomMessage[]>([]);
   const [draft, setDraft] = useState("");
@@ -209,6 +216,10 @@ export default function SlackWorkspace() {
   const [callError, setCallError] = useState("");
   const [callSoundBlocked, setCallSoundBlocked] = useState(false);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
+  const [microphoneEnabled, setMicrophoneEnabled] = useState(true);
+  const [cameraEnabled, setCameraEnabled] = useState(true);
+  const [callChatOpen, setCallChatOpen] = useState(false);
+  const [inviteCopied, setInviteCopied] = useState(false);
   const socketRef = useRef<WebSocket | null>(null);
   const currentUserIdRef = useRef<number | null>(null);
   const selectedRef = useRef<Target | null>(null);
@@ -231,7 +242,9 @@ export default function SlackWorkspace() {
   const roomPollRef = useRef(false);
   const meetingAutoJoinStartedRef = useRef(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const callChatEndRef = useRef<HTMLDivElement>(null);
   const messageInputRef = useRef<HTMLTextAreaElement>(null);
+  const isMeetPage = window.location.pathname === "/meet" || window.location.pathname === "/meet/";
 
   currentUserIdRef.current = currentUserId;
   selectedRef.current = target;
@@ -397,6 +410,10 @@ export default function SlackWorkspace() {
     localStreamRef.current = null;
     setLocalStream(null);
     setRemoteStreams([]);
+    setMicrophoneEnabled(true);
+    setCameraEnabled(true);
+    setCallChatOpen(false);
+    setInviteCopied(false);
     setCall(null);
     setIncomingCall(null);
   }, [stopRingtone]);
@@ -688,6 +705,10 @@ export default function SlackWorkspace() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [directMessages, roomMessages]);
 
+  useEffect(() => {
+    if (callChatOpen) callChatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [callChatOpen, directMessages, roomMessages]);
+
   const sendMessage = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const message = draft.trim();
@@ -775,6 +796,80 @@ export default function SlackWorkspace() {
       setError(cause instanceof Error ? cause.message : "Unable to create this chat.");
     } finally {
       setCreatingRoom(false);
+    }
+  };
+
+  const createMeeting = async () => {
+    if (creatingMeeting) return;
+    setCreatingMeeting(true);
+    setError("");
+    try {
+      const code = crypto.randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase();
+      const response = await fetch(`${API_BASE}/chat/rooms`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "channel", name: `Meeting ${code}` }),
+      });
+      if (!response.ok) throw new Error(await readError(response, "Unable to create the meeting."));
+      const result = await response.json() as { room: Room };
+      window.location.assign(`/meet?joinMeeting=${result.room.id}`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to create the meeting.");
+      setCreatingMeeting(false);
+    }
+  };
+
+  const joinMeeting = () => {
+    const rawCode = meetingCode.trim();
+    let roomId = /^\d+$/.test(rawCode) ? Number(rawCode) : Number.NaN;
+    if (!Number.isSafeInteger(roomId) || roomId <= 0) {
+      try {
+        const inviteUrl = new URL(rawCode, window.location.origin);
+        roomId = Number(inviteUrl.searchParams.get("joinMeeting"));
+      } catch {
+        roomId = Number.NaN;
+      }
+    }
+    if (!Number.isSafeInteger(roomId) || roomId <= 0) {
+      setError("Enter a valid meeting ID or paste a meeting link.");
+      return;
+    }
+    const room = rooms.find((item) => item.id === roomId && item.type === "channel");
+    if (!room) {
+      setError("Meeting not found. Check the ID and make sure you are signed in to the staff workspace.");
+      return;
+    }
+    setError("");
+    setTarget({ kind: "room", room });
+    setPendingMeetingRoomId(room.id);
+  };
+
+  const toggleMicrophone = () => {
+    const enabled = !microphoneEnabled;
+    localStreamRef.current?.getAudioTracks().forEach((track) => {
+      track.enabled = enabled;
+    });
+    setMicrophoneEnabled(enabled);
+  };
+
+  const toggleCamera = () => {
+    const enabled = !cameraEnabled;
+    localStreamRef.current?.getVideoTracks().forEach((track) => {
+      track.enabled = enabled;
+    });
+    setCameraEnabled(enabled);
+  };
+
+  const copyMeetingInvite = async () => {
+    if (call?.target.kind !== "room") return;
+    const inviteUrl = new URL(`/meet?joinMeeting=${call.target.room.id}`, window.location.origin).toString();
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setInviteCopied(true);
+      window.setTimeout(() => setInviteCopied(false), 2_000);
+    } catch (cause) {
+      setCallError(cause instanceof Error ? cause.message : "Unable to copy the meeting link.");
     }
   };
 
@@ -1003,6 +1098,7 @@ export default function SlackWorkspace() {
         </div>
         <nav className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
           <div className="mb-1 px-2 pt-2 text-[11px] font-bold uppercase tracking-wider text-white/55">Workspace tools</div>
+          <a href="/meet" className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-white/75 hover:bg-white/10"><Video size={15} className="shrink-0 text-white/45" />Meet</a>
           <a href="/support-chat" className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-white/75 hover:bg-white/10"><Headset size={15} className="shrink-0 text-white/45" />Customer Support</a>
           <a href="/calendar" className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-white/75 hover:bg-white/10"><CalendarDays size={15} className="shrink-0 text-white/45" />Calendar</a>
           <a href="/main-admin#orders" className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-white/75 hover:bg-white/10"><LayoutDashboard size={15} className="shrink-0 text-white/45" />Main Admin</a>
@@ -1020,7 +1116,7 @@ export default function SlackWorkspace() {
             <span>Channels</span>
             <button type="button" onClick={() => { setShowCreateRoom("channel"); setRoomName(""); }} title="Create channel" className="rounded p-1 hover:bg-white/10"><Plus size={15} /></button>
           </div>
-          {filteredRooms.filter((room) => room.type === "channel").map((room) => (
+          {filteredRooms.filter((room) => room.type === "channel" && !/^meeting [a-f0-9]{8}$/i.test(room.name)).map((room) => (
             <button type="button" key={room.id} onClick={() => setTarget({ kind: "room", room })} className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-white/10 ${target?.kind === "room" && target.room.id === room.id ? "bg-[#1164a3] text-white" : "text-white/75"}`}>
               <Hash size={15} className="shrink-0 text-white/45" />
               <span className="truncate">{room.name}</span>
@@ -1159,11 +1255,44 @@ export default function SlackWorkspace() {
             </form>
           </>
         ) : (
-          <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-            <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#80d7f6]/30 text-[#236078]"><MessageCircle size={30} /></span>
-            <h1 className="mt-5 text-xl font-bold">Welcome to AFEON Books</h1>
-            <p className="mt-2 max-w-sm text-sm text-black/55">Choose a channel or message from the sidebar, or start a new conversation.</p>
-          </div>
+          isMeetPage ? (
+            <div className="flex flex-1 items-center justify-center overflow-y-auto px-6 py-10">
+              <section className="w-full max-w-xl rounded-2xl border border-black/10 bg-white p-6 shadow-sm sm:p-9">
+                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#80d7f6]/30 text-[#236078]"><Video size={28} /></span>
+                <h1 className="mt-5 text-2xl font-bold">Meet</h1>
+                <p className="mt-2 text-sm leading-6 text-black/55">Start a staff video meeting or join one with its meeting ID. Calls support up to six people; sign-in is required.</p>
+                <button
+                  type="button"
+                  onClick={() => void createMeeting()}
+                  disabled={!connected || creatingMeeting}
+                  className="mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#236078] px-4 py-3 text-sm font-bold text-white hover:bg-[#1c4f63] disabled:opacity-50"
+                >
+                  <Video size={17} /> {creatingMeeting ? "Starting meeting…" : "Start a new meeting"}
+                </button>
+                <div className="my-6 flex items-center gap-3 text-xs text-black/35"><span className="h-px flex-1 bg-black/10" />OR<span className="h-px flex-1 bg-black/10" /></div>
+                <form onSubmit={(event) => { event.preventDefault(); joinMeeting(); }} className="space-y-3">
+                  <label htmlFor="meeting-code" className="block text-sm font-semibold">Join a meeting</label>
+                  <input
+                    id="meeting-code"
+                    value={meetingCode}
+                    onChange={(event) => setMeetingCode(event.target.value)}
+                    placeholder="Enter meeting ID or paste invite link"
+                    autoComplete="url"
+                    className="min-h-11 w-full rounded-lg border border-black/15 px-3 py-2 text-sm outline-none focus:border-[#236078]"
+                  />
+                  <button type="submit" disabled={!connected || !meetingCode.trim()} className="min-h-11 w-full rounded-lg border border-black/15 px-4 py-2.5 text-sm font-semibold hover:bg-black/5 disabled:opacity-50">Join</button>
+                </form>
+                {error && <p role="alert" className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+                <p className="mt-5 text-xs text-black/40">Meeting links are for signed-in staff. You can also start audio or video calls from a chat or channel.</p>
+              </section>
+            </div>
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+              <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#80d7f6]/30 text-[#236078]"><MessageCircle size={30} /></span>
+              <h1 className="mt-5 text-xl font-bold">Welcome to AFEON Books</h1>
+              <p className="mt-2 max-w-sm text-sm text-black/55">Choose a channel or message from the sidebar, or start a new conversation.</p>
+            </div>
+          )
         )}
         {error && <p role="alert" className="border-t border-red-100 bg-red-50 px-4 py-2 text-xs text-red-700">{error}</p>}
         {callError && !call && !incomingCall && <p role="alert" className="fixed bottom-4 right-4 z-[140] max-w-sm rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800 shadow-lg">{callError}</p>}
@@ -1234,31 +1363,93 @@ export default function SlackWorkspace() {
               </div>
             </section>
           ) : call ? (
-            <section className="w-full max-w-5xl">
+            <section className="flex max-h-[92dvh] w-full max-w-6xl flex-col">
               <header className="mb-4 flex items-center justify-between gap-4">
                 <div>
                   <h2 className="text-lg font-bold">{call.target.kind === "dm" ? call.target.user.name : call.target.room.name}</h2>
-                  <p className="text-sm text-white/60">{call.phase === "requesting" ? "Requesting microphone and camera…" : call.phase === "ringing" ? "Calling… waiting for someone to answer" : call.phase === "connecting" ? "Connecting call…" : call.mediaType === "video" ? "Video call" : "Audio call"}</p>
+                  <p className="text-sm text-white/60">
+                    {isMeetPage && call.target.kind === "room" && `Meeting ID: ${call.target.room.id} · `}
+                    {call.phase === "requesting" ? "Requesting microphone and camera…" : call.phase === "ringing" ? "Calling… waiting for someone to answer" : call.phase === "connecting" ? "Connecting call…" : call.mediaType === "video" ? "Video call" : "Audio call"}
+                  </p>
                 </div>
-                <button type="button" onClick={endCall} disabled={!call.callId} aria-label="End call" className="rounded-full bg-red-600 p-3 hover:bg-red-500 disabled:opacity-40"><Phone size={20} className="rotate-[135deg]" /></button>
+                <div className="flex items-center gap-2">
+                  {isMeetPage && call.target.kind === "room" && (
+                    <button type="button" onClick={() => void copyMeetingInvite()} className="inline-flex items-center gap-2 rounded-md bg-white/10 px-3 py-2 text-xs font-semibold hover:bg-white/20">
+                      {inviteCopied ? <Check size={15} /> : <Copy size={15} />} {inviteCopied ? "Link copied" : "Copy invite"}
+                    </button>
+                  )}
+                  <button type="button" onClick={() => setCallChatOpen((open) => !open)} aria-label={callChatOpen ? "Hide meeting chat" : "Show meeting chat"} className="inline-flex items-center gap-2 rounded-md bg-white/10 px-3 py-2 text-xs font-semibold hover:bg-white/20">
+                    <MessageCircle size={16} /> Chat
+                  </button>
+                </div>
               </header>
               {callError && <p role="alert" className="mb-3 text-sm text-red-300">{callError}</p>}
               {callSoundBlocked && <button type="button" onClick={startDialTone} className="mb-3 rounded-md bg-white/10 px-3 py-2 text-sm hover:bg-white/20">Enable sound</button>}
-              {call.mediaType === "video" ? (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {localStream && <VideoTile stream={localStream} label="You" muted />}
-                  {remoteStreams.map((peer) => <VideoTile key={peer.userId} stream={peer.stream} label={peer.name} />)}
-                  {!remoteStreams.length && <div className="flex min-h-40 items-center justify-center rounded-xl bg-[#17191c] text-sm text-white/50">Waiting for others to join…</div>}
+              <div className={`grid min-h-0 flex-1 gap-4 ${callChatOpen ? "lg:grid-cols-[minmax(0,1fr)_20rem]" : "grid-cols-1"}`}>
+                <div className="min-h-0 overflow-y-auto">
+                  {call.mediaType === "video" ? (
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {localStream && <VideoTile stream={localStream} label={cameraEnabled ? "You" : "You · Camera off"} muted />}
+                      {remoteStreams.map((peer) => <VideoTile key={peer.userId} stream={peer.stream} label={peer.name} />)}
+                      {!remoteStreams.length && <div className="flex min-h-40 items-center justify-center rounded-xl bg-[#17191c] text-sm text-white/50">Waiting for others to join…</div>}
+                    </div>
+                  ) : (
+                    <div className="mx-auto flex min-h-60 max-w-md flex-col items-center justify-center rounded-2xl bg-[#242629]">
+                      <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#80d7f6] text-2xl font-bold text-[#111111]">{remoteStreams.length + 1}</div>
+                      <p className="mt-4 text-sm text-white/60">{remoteStreams.length ? remoteStreams.map((peer) => peer.name).join(", ") : "Waiting for others to join…"}</p>
+                    </div>
+                  )}
+                  {call.mediaType === "audio" && localStream && <VideoTile stream={localStream} label="You" audioOnly muted />}
+                  {call.mediaType === "audio" && remoteStreams.map((peer) => <VideoTile key={peer.userId} stream={peer.stream} label={peer.name} audioOnly />)}
                 </div>
-              ) : (
-                <div className="mx-auto flex min-h-60 max-w-md flex-col items-center justify-center rounded-2xl bg-[#242629]">
-                  <div className="flex h-20 w-20 items-center justify-center rounded-full bg-[#80d7f6] text-2xl font-bold text-[#111111]">{remoteStreams.length + 1}</div>
-                  <p className="mt-4 text-sm text-white/60">{remoteStreams.length ? remoteStreams.map((peer) => peer.name).join(", ") : "Waiting for others to join…"}</p>
-                </div>
-              )}
-              {call.mediaType === "audio" && localStream && <VideoTile stream={localStream} label="You" audioOnly muted />}
-              {call.mediaType === "audio" && remoteStreams.map((peer) => <VideoTile key={peer.userId} stream={peer.stream} label={peer.name} audioOnly />)}
-              <p className="mt-4 text-center text-xs text-white/45">Calls support up to six people. Network-restricted calls need a configured TURN server.</p>
+                {callChatOpen && (
+                  <aside className="flex min-h-56 flex-col overflow-hidden rounded-xl border border-white/10 bg-[#242629] lg:min-h-0">
+                    <h3 className="border-b border-white/10 px-4 py-3 text-sm font-semibold">In-call chat</h3>
+                    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+                      {shownMessages.length === 0 && <p className="py-6 text-center text-xs text-white/45">No messages yet.</p>}
+                      {shownMessages.map((message) => {
+                        const isRoomMessage = "senderName" in message;
+                        const mine = message.senderUserId === currentUserId;
+                        const senderName = isRoomMessage
+                          ? message.senderName
+                          : mine ? "You" : call.target.kind === "dm" ? call.target.user.name : "Staff";
+                        return (
+                          <article key={`${isRoomMessage ? "room" : "dm"}-${message.id}`} className="text-sm">
+                            <p className="text-[11px] font-semibold text-white/60">{senderName}</p>
+                            {message.message.startsWith("data:audio/")
+                              ? <audio className="mt-1 max-w-full" controls preload="metadata" src={message.message} />
+                              : <p className="mt-1 whitespace-pre-wrap break-words text-white/90">{message.message}</p>}
+                          </article>
+                        );
+                      })}
+                      <div ref={callChatEndRef} />
+                    </div>
+                    <form onSubmit={sendMessage} className="flex gap-2 border-t border-white/10 p-3">
+                      <input
+                        value={draft}
+                        onChange={(event) => setDraft(event.target.value.slice(0, 2000))}
+                        placeholder="Message everyone"
+                        aria-label="Write an in-call message"
+                        maxLength={2000}
+                        className="min-w-0 flex-1 rounded-md bg-white/10 px-3 py-2 text-sm text-white outline-none placeholder:text-white/40"
+                      />
+                      <button type="submit" disabled={!draft.trim() || sending || !connected} aria-label="Send in-call message" className="rounded-md bg-[#80d7f6] p-2 text-[#111] disabled:opacity-40"><Send size={17} /></button>
+                    </form>
+                  </aside>
+                )}
+              </div>
+              <div className="mt-4 flex items-center justify-center gap-3">
+                <button type="button" onClick={toggleMicrophone} disabled={!localStream} aria-label={microphoneEnabled ? "Mute microphone" : "Unmute microphone"} className={`rounded-full p-3 hover:bg-white/20 disabled:opacity-40 ${microphoneEnabled ? "bg-white/10" : "bg-red-600"}`}>
+                  {microphoneEnabled ? <Mic size={20} /> : <MicOff size={20} />}
+                </button>
+                {call.mediaType === "video" && (
+                  <button type="button" onClick={toggleCamera} disabled={!localStream} aria-label={cameraEnabled ? "Turn camera off" : "Turn camera on"} className={`rounded-full p-3 hover:bg-white/20 disabled:opacity-40 ${cameraEnabled ? "bg-white/10" : "bg-red-600"}`}>
+                    {cameraEnabled ? <Video size={20} /> : <VideoOff size={20} />}
+                  </button>
+                )}
+                <button type="button" onClick={endCall} disabled={!call.callId} aria-label="End call" className="rounded-full bg-red-600 p-3 hover:bg-red-500 disabled:opacity-40"><Phone size={20} className="rotate-[135deg]" /></button>
+              </div>
+              <p className="mt-3 text-center text-xs text-white/45">Calls support up to six people. Network-restricted calls need a configured TURN server.</p>
             </section>
           ) : null}
         </div>

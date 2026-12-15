@@ -524,6 +524,8 @@ if (url.hostname === "usw-2.afeonbooks.com") {
     ["/status-edit/", "/admin/"],
     ["/chat", "/admin/"],
     ["/chat/", "/admin/"],
+    ["/meet", "/admin/"],
+    ["/meet/", "/admin/"],
     ["/support-chat", "/admin/"],
     ["/support-chat/", "/admin/"],
     ["/calendar", "/admin/"],

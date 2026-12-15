@@ -485,14 +485,17 @@ async function handleCallMessage(
         return true;
       }
       callKey = `room:${roomId}`;
-      const room = await db.select({ type: chatRoomsTable.type })
+      const room = await db.select({ type: chatRoomsTable.type, name: chatRoomsTable.name })
         .from(chatRoomsTable)
         .where(eq(chatRoomsTable.id, roomId))
         .limit(1);
+      const isStandaloneMeeting = room[0]?.type === "channel" && /^meeting [a-f0-9]{8}$/i.test(room[0].name);
       const memberRows = room[0]?.type === "group"
         ? await db.select({ userId: chatRoomMembersTable.userId })
           .from(chatRoomMembersTable)
           .where(eq(chatRoomMembersTable.roomId, roomId))
+        : isStandaloneMeeting
+          ? []
         : await db.select({ id: usersTable.id })
           .from(usersTable)
           .where(or(eq(usersTable.role, "staff"), eq(usersTable.role, "admin")));

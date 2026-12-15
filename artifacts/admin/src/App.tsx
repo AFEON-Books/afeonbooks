@@ -745,6 +745,8 @@ function Router() {
       <Route path="/maintenance/" component={MaintenanceRoute} />
       <Route path="/chat" component={ChatPage} />
       <Route path="/chat/" component={ChatPage} />
+      <Route path="/meet" component={ChatPage} />
+      <Route path="/meet/" component={ChatPage} />
       <Route path="/support-chat" component={CustomerSupportPage} />
       <Route path="/support-chat/" component={CustomerSupportPage} />
       <Route path="/calendar" component={CalendarPage} />
